@@ -1,6 +1,5 @@
 import math
 
-# --- AQUÍ DEBE DECIR EXACTAMENTE ESTO: ---
 class CalculadoraUPS: 
     def __init__(self):
         # Base de datos de Cables (NOM-001 Tabla 310-15(b)(16))
@@ -36,11 +35,19 @@ class CalculadoraUPS:
                                   125, 150, 175, 200, 225, 250, 300, 350, 400, 500, 600]
 
     def calcular(self, datos):
-        # 1. Extracción de variables
-        kva = float(datos.get('kva'))
-        voltaje = int(datos.get('voltaje'))
-        fases = int(datos.get('fases'))
-        longitud = float(datos.get('longitud'))
+        # 1. Extracción de variables CON SEGURIDAD (Try/Except)
+        try:
+            kva = float(datos.get('kva', 0))
+            voltaje = int(datos.get('voltaje', 127))
+            fases = int(datos.get('fases', 1))
+            # Aquí estaba el error: si longitud viene vacía, ponemos 10 metros por defecto
+            raw_longitud = datos.get('longitud', '')
+            if raw_longitud == '':
+                longitud = 10.0 # Valor por defecto seguro
+            else:
+                longitud = float(raw_longitud)
+        except ValueError:
+            return {"error": "Datos inválidos. Por favor verifica que todos los campos numéricos estén llenos."}
         
         # Simulación de variables ambientales
         altitud = 2240 
@@ -85,6 +92,9 @@ class CalculadoraUPS:
                 if amp_derrateada >= i_diseno:
                     k_factor = 2 if fases == 1 else math.sqrt(3)
                     v_base = 127 if fases == 1 else voltaje
+                    # Evitar división por cero
+                    if v_base == 0: v_base = 127
+                    
                     dv_pct = (k_factor * longitud * i_diseno * specs['Z_eff']) / (10 * v_base)
                     
                     if dv_pct < 3.0:
